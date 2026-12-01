@@ -307,7 +307,10 @@ def main():
             df = UserTableCRUD.read_login_fail()
             print(df)
             pass
-
+        elif function_choice == "1" and table_choice.upper() == "I":
+            category_df = ExpenditureCRUD.read_expenditure_category()
+            print(category_df)
+            pass
         # 加速尋找: 以上為READ區；以下為INSERT區------------------
 
         elif function_choice == "2" and table_choice.upper() == "A":
@@ -476,6 +479,57 @@ def main():
 
             break
 
+        elif function_choice == "2" and table_choice.upper() == "I":
+            category_df = ExpenditureCRUD.read_expenditure_category()
+            if category_df.empty:
+                parent_categoris = []
+                child_categoris = []
+            else:
+                parent_categoris = category_df.loc[
+                    category_df["parent_id"].isna(), "categories_id"
+                ].tolist()
+                child_categoris = category_df.loc[
+                    category_df["parent_id"].notna(), "categories_id"
+                ].tolist()
+
+            while True:
+                category_id = input("請輸入category_id (E+4碼數字) \n")
+                if (category_id in child_categoris) or (
+                    category_id in parent_categoris
+                ):
+                    print("已有該category_id，請重新輸入")
+                else:
+                    break
+            name = input("請輸入支出類別名稱 \n")
+            create_by = input("請輸入建立者員工編號 \n")
+            while True:
+                parent_id = input("請輸入父類別的category_id Enter=根類別 \n")
+                if parent_id in parent_categoris:
+                    print("parent_id 合法")
+                    break
+                elif parent_id == "":
+                    confirm = input(
+                        f"確認將{category_id}，{name}設為根類別? Y/N \n"
+                    ).upper()
+                    if confirm == "Y":
+                        parent_id = None
+                        break
+                    else:
+                        continue
+                else:
+                    print("查無父category_id!")
+            available = input("請輸入此category 是否啟用 Y/N \n").upper()
+            if available == "Y":
+                available = True
+            else:
+                available = False
+            authority = input("請輸入可用權限代碼 Enter=不分權限都能用\n") or None
+            bool, mesg = ExpenditureCRUD.insert_expenditure_category(
+                category_id, name, create_by, parent_id, available, authority
+            )
+            print(bool)
+            print(mesg)
+            continue
         # 加速尋找: 以上為INSERT區；以下為UPDATE區
 
         elif function_choice == "3" and table_choice.upper() == "C":
@@ -662,6 +716,39 @@ def main():
             print(updated_full_data)
 
             break
+        elif function_choice == "3" and table_choice.upper() == "I":
+            category_df = ExpenditureCRUD.read_expenditure_category()
+            active_categoris = category_df.loc[
+                category_df["available"] == "Y", "categories_id"
+            ].tolist()
+            deactive_categoris = category_df.loc[
+                category_df["available"] == "N", "categories_id"
+            ].tolist()
+            category_id = input("請輸入要更改的category_id \n")
+            if category_id in active_categoris:
+                confirm = input(
+                    f"類別id {category_id} 已啟用，確定改成停用? Y/N \n"
+                ).upper()
+                if confirm == "Y":
+                    available = False
+                else:
+                    break
+            elif category_id in deactive_categoris:
+                confirm = input(
+                    f"類別id {category_id} 已停用，確定啟用? Y/N \n"
+                ).upper()
+                if confirm == "Y":
+                    available = True
+                else:
+                    break
+            else:
+                print("查無category_id!")
+                break
+            bool, mesg = ExpenditureCRUD.update_category_available(
+                category_id, available
+            )
+            print(bool)
+            print(mesg)
         # 加速尋找: 以上為UPDATE區；以下為DELETE區
 
         elif function_choice == "D" and table_choice.upper() == "B":
@@ -792,6 +879,20 @@ def main():
 
             pass
 
+        elif function_choice == "D" and table_choice.upper() == "I":
+            category_id = input("請輸入要刪除的category_id \n")
+            category_df = ExpenditureCRUD.read_expenditure_category()
+            category = category_df.loc[category_df["categories_id"] == category_id]
+            if category.empty:
+                print(f"查無category_id {category_id}")
+                continue
+            name = category["name"].iloc[0]
+            confirm = input(f"確認刪除類別 {category_id} {name}? Y/N \n").upper()
+            if confirm != "Y":
+                print("取消刪除")
+                continue
+            bool, mesg = ExpenditureCRUD.delete_expenditure_category(category_id)
+            print(bool, mesg)
         # 加速尋找: 以上為DELETE區；以下為測試區
 
         elif function_choice == "T" and table_choice.upper() == "D":
