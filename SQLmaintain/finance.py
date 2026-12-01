@@ -293,6 +293,68 @@ class ExpenditureCRUD:
             return False, f"發生錯誤:{e}"
 
     @staticmethod
+    def read_expenditure(
+        id=None,
+        start_date=None,
+        end_date=None,
+        category_id=None,
+        account_id=None,
+        confirmed=None,
+        create_by=None,
+    ) -> list[dict]:
+        # 有給的條件全部同時成立；都不給就查全部
+        database = get_db_path()
+        conditions = []
+        data = []
+        if id is not None:
+            conditions.append("e.id=?")
+            data.append(id)
+        # 日期以文字比較，所以先補零成 YYYY-MM-DD；格式不對會丟出 ValueError
+        if start_date is not None:
+            start_date = datetime.strptime(start_date, "%Y-%m-%d")
+            conditions.append("e.expense_date>=?")
+            data.append(start_date.strftime("%Y-%m-%d"))
+        if end_date is not None:
+            end_date = datetime.strptime(end_date, "%Y-%m-%d")
+            conditions.append("e.expense_date<=?")
+            data.append(end_date.strftime("%Y-%m-%d"))
+        if category_id is not None:
+            # 連同底下所有子類別一起查
+            conditions.append("""e.category_id IN (
+                    WITH RECURSIVE tree(cid) AS (
+                        SELECT ?
+                        UNION
+                        SELECT c.categories_id
+                        FROM expenditure_categories AS c
+                        JOIN tree ON c.parent_id = tree.cid
+                    )
+                    SELECT cid FROM tree
+                )""")
+            data.append(category_id)
+        if account_id is not None:
+            conditions.append("e.account_id=?")
+            data.append(account_id)
+        if confirmed is not None:
+            conditions.append("e.confirmed=?")
+            data.append("Y" if confirmed else "N")
+        if create_by is not None:
+            conditions.append("e.create_by=?")
+            data.append(create_by)
+
+        query = """SELECT e.*, a.account_name
+            FROM expenditure AS e
+            LEFT JOIN account AS a ON a.id = e.account_id"""
+        if conditions:
+            query += " WHERE " + " AND ".join(conditions)
+        query += " ORDER BY e.expense_date, e.id"
+        with sqlite3.connect(database) as con:
+            cursor = con.cursor()
+            cursor.execute(query, data)
+            rows = cursor.fetchall()
+            columns = [col[0] for col in cursor.description]
+        return [dict(zip(columns, row)) for row in rows]
+
+    @staticmethod
     def read_expenditure_category() -> pd.DataFrame:
         database = get_db_path()
         with sqlite3.connect(database) as con:
