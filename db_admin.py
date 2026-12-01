@@ -345,6 +345,17 @@ def main():
                     print(expenditure)
             else:
                 print("查無支出紀錄")
+        elif function_choice == "1" and table_choice.upper() == "K":
+            account = input("請輸入查詢帳戶 1:Cash 2:農會92296 \n")
+            if account == "1":
+                account = "Cash"
+            elif account == "2":
+                account = "麻豆農會"
+            else:
+                print("目前無其他帳戶，請重新操作")
+                continue
+            account_info = AccountCRUD.read_account(account_name=account)
+            print(account_info)
         # 加速尋找: 以上為READ區；以下為INSERT區------------------
 
         elif function_choice == "2" and table_choice.upper() == "A":
@@ -566,6 +577,23 @@ def main():
             continue
         # elif function_choice == "2" and table_choice.upper() == "J":
         #     pass
+        elif function_choice == "2" and table_choice.upper() == "K":
+            account_name = input("請輸入帳號名稱 ex: Cash、華南銀行麻豆分行\n")
+            while True:
+                try:
+                    amount = int(input("請輸入帳號餘額\n"))
+                    break
+                except ValueError:
+                    print("餘額須為整數(不含逗號與小數點)，請重新輸入")
+            if account_name != "Cash":
+                account = input("請輸入完整帳號(含' - ') \n")
+                bool, mesg = AccountCRUD.insert_account(
+                    account_name, "admin", amount, account
+                )
+            else:
+                bool, mesg = AccountCRUD.insert_account(account_name, "admin", amount)
+            print(bool)
+            print(mesg)
         # 加速尋找: 以上為INSERT區；以下為UPDATE區
 
         elif function_choice == "3" and table_choice.upper() == "C":
