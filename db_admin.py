@@ -311,6 +311,40 @@ def main():
             category_df = ExpenditureCRUD.read_expenditure_category()
             print(category_df)
             pass
+        elif function_choice == "1" and table_choice.upper() == "J":
+            # 直接按 Enter 的條件傳 None，代表不限
+            expenditure_id = input("請輸入支出紀錄id Enter=改用其他條件查詢 \n") or None
+            filters = {"id": expenditure_id}
+            if expenditure_id is None:
+                filters["start_date"] = (
+                    input("請輸入起始日期 YYYY-MM-DD Enter=不限 \n") or None
+                )
+                filters["end_date"] = (
+                    input("請輸入結束日期 YYYY-MM-DD Enter=不限 \n") or None
+                )
+                filters["category_id"] = (
+                    input("請輸入category_id(含子類別) Enter=不限 \n") or None
+                )
+                filters["account_id"] = input("請輸入帳戶id Enter=不限 \n") or None
+                while True:
+                    confirmed = input(
+                        "是否已確認扣款 Y:已確認 N:未確認 Enter=不限 \n"
+                    ).upper()
+                    if confirmed in ("Y", "N", ""):
+                        break
+                    print("請輸入Y、N或直接按Enter")
+                filters["confirmed"] = {"Y": True, "N": False, "": None}[confirmed]
+                filters["create_by"] = input("請輸入建立者員工編號 Enter=不限 \n") or None
+            try:
+                expenditures = ExpenditureCRUD.read_expenditure(**filters)
+            except ValueError:
+                print("日期格式須為YYYY-MM-DD，請重新操作")
+                continue
+            if expenditures:
+                for expenditure in expenditures:
+                    print(expenditure)
+            else:
+                print("查無支出紀錄")
         # 加速尋找: 以上為READ區；以下為INSERT區------------------
 
         elif function_choice == "2" and table_choice.upper() == "A":
@@ -530,6 +564,8 @@ def main():
             print(bool)
             print(mesg)
             continue
+        # elif function_choice == "2" and table_choice.upper() == "J":
+        #     pass
         # 加速尋找: 以上為INSERT區；以下為UPDATE區
 
         elif function_choice == "3" and table_choice.upper() == "C":
@@ -893,6 +929,33 @@ def main():
                 continue
             bool, mesg = ExpenditureCRUD.delete_expenditure_category(category_id)
             print(bool, mesg)
+        elif function_choice == "D" and table_choice.upper() == "J":
+            expenditure_id = input("請輸入要刪除哪筆支出紀錄的id \n")
+            expenditures = ExpenditureCRUD.read_expenditure(id=expenditure_id)
+            if not expenditures:
+                print(f"找不到支出紀錄{expenditure_id}")
+                continue
+            expenditure = expenditures[0]
+            print(expenditure)
+            # 只有已確認的紀錄扣過款，需要手動回復餘額
+            if expenditure["confirmed"] == "Y":
+                notice = (
+                    f"此筆已確認扣款，刪除後餘額不會回復，請手動將帳戶"
+                    f"{expenditure['account_name']}"
+                    f"(id={expenditure['account_id']})加回{expenditure['amount']}"
+                )
+            else:
+                notice = "此筆尚未扣款，不需回復帳戶餘額"
+            print(notice)
+            confirm = input(f"確認刪除支出紀錄{expenditure_id}? Y/N \n").upper()
+            if confirm != "Y":
+                print("取消刪除")
+                continue
+            bool, mes = ExpenditureCRUD.delete_expenditure2(expenditure_id)
+            print(mes)
+            if bool:
+                # 刪除後查不到紀錄了，所以再提示一次
+                print(notice)
         # 加速尋找: 以上為DELETE區；以下為測試區
 
         elif function_choice == "T" and table_choice.upper() == "D":
