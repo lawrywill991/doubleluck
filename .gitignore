@@ -223,6 +223,6 @@ __marimo__/
 schedules/
 DB雲端備份日期.txt
 .claude/
-.xlsx
-.xls
-.xlsm
+*.xlsx
+*.xls
+*.xlsm
