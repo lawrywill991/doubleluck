@@ -253,6 +253,12 @@ class ExpenditureCRUD:
         try:
             with sqlite3.connect(database) as con:
                 cursor = con.cursor()
+                if create_by != "admin":
+                    query = "SELECT 1 FROM employee WHERE employee_no=?"
+                    cursor.execute(query, (create_by,))
+                    if cursor.fetchone() is None:
+                        return False, f"找不到員工編號{create_by}"
+
                 # SQLite 預設不檢查外鍵，所以自己確認上層類別存在
                 if parent_id is not None:
                     query = "SELECT 1 FROM expenditure_categories WHERE categories_id=?"
