@@ -10,6 +10,8 @@ from SQLmaintain import (
     RoleTableCRUD,
     CustomerTableCRUD,
     OrderTableCRUD,
+    ExpenditureCRUD,
+    AccountCRUD,
 )
 from SQLmaintain import (
     database_manager,
@@ -188,7 +190,7 @@ def main():
                 "請選擇要操作的資料表：\n"
                 "A.使用者資料表 B.工作時間資料表 C.員工資料表 \n"
                 "D:產品規格表 E:客戶資料表 G:訂單資料表 \n"
-                "I:支出分類表 J:支出紀錄表\n"
+                "I:支出分類表 J:支出紀錄表 K:帳戶餘額表 \n"
             )
         )
         if function_choice == "1" and table_choice.upper() == "A":
