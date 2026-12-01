@@ -206,6 +206,37 @@
             text-decoration: none;
             cursor: pointer;
         }
+
+        /* 送出前確認 modal */
+        .confirm-summary {
+            text-align: left;
+            margin-bottom: 15px;
+            color: #333;
+        }
+
+        .confirm-summary p {
+            margin: 6px 0;
+            overflow-wrap: anywhere;
+            /* 長字串不要撐破 modal */
+        }
+
+        #confirmContent {
+            white-space: pre-wrap;
+            /* 保留工作內容的換行 */
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .modal-actions .cancel-btn {
+            background-color: #6c757d;
+        }
+
+        .modal-actions .cancel-btn:hover {
+            background-color: #565e64;
+        }
     </style>
 </head>
 
@@ -244,6 +275,27 @@
         <a href="/" class="btn-link">返回首頁</a>
         <!--button id="test">測試功能</button-->
     </div>
+    <!-- 送出前確認資料的 Modal -->
+    <div id="confirmModal" class="modal">
+        <div class="modal-content">
+            <span class="close-button" id="confirmClose">&times;</span>
+            <h2>請確認工時資料</h2>
+            <div class="confirm-summary">
+                <p><strong>人員：</strong><span id="confirmWorkers"></span></p>
+                <p><strong>日期：</strong><span id="confirmDate"></span></p>
+                <p><strong>開始時間：</strong><span id="confirmStart"></span></p>
+                <p><strong>結束時間：</strong><span id="confirmEnd"></span></p>
+                <p><strong>工作時間：</strong><span id="confirmDuration"></span></p>
+                <p><strong>工作內容：</strong></p>
+                <p id="confirmContent"></p>
+            </div>
+            <div class="modal-actions">
+                <button type="button" id="confirmSend">確認送出</button>
+                <button type="button" class="cancel-btn" id="confirmCancel">返回修改</button>
+            </div>
+        </div>
+    </div>
+
     <!-- The Modal -->
     <div id="myModal" class="modal">
         <!-- Modal content -->
@@ -338,14 +390,16 @@
         // 預設日期是在 DOMContentLoaded 裡用程式填的，不會觸發 input 事件，所以載入完要再檢查一次
         document.addEventListener('DOMContentLoaded', updateSubmitState);
 
-        submitButton.addEventListener('click', async (event) => {
+        const confirmModal = document.getElementById('confirmModal');
+        let pendingData = null; // 等待使用者確認的資料
+
+        // 按「存入」只打包資料並顯示確認視窗，尚未送出
+        submitButton.addEventListener('click', (event) => {
             event.preventDefault(); //小括號加event，並寫上這行的話代表阻止表單點擊後自動重新整理網頁！
             if (!isFormReady()) {   // 防呆：理論上按鈕已 disabled，不會走到這裡
                 updateSubmitState();
                 return;
             }
-            submitButton.disabled = true
-            submitButton.textContent = '請稍候...';
             //前端資料打包段
             const checkedWorkers = document.querySelectorAll('input[name="item"]:checked');
             const workers = Array.from(checkedWorkers).map(el => el.value);
@@ -357,8 +411,29 @@
             const [h, m] = calculateTimeDifference()
             const duration = (h + (m / 60)).toFixed(2)
             const workContent = document.getElementById("workContent").value
-            let object1 = { "workers": workers, "date": date, "start_time": startTime, "end_time": endTime, "duration": duration, "workContent": workContent }
-            // console.log(object1)
+            pendingData = { "workers": workers, "date": date, "start_time": startTime, "end_time": endTime, "duration": duration, "workContent": workContent }
+            // console.log(pendingData)
+
+            // 填入確認視窗內容（用 textContent，避免工作內容被當成 HTML）
+            const workerNames = Array.from(checkedWorkers)
+                .map(el => document.querySelector(`label[for="${el.id}"]`).textContent);
+            document.getElementById('confirmWorkers').textContent = workerNames.join('、');
+            document.getElementById('confirmDate').textContent = date;
+            document.getElementById('confirmStart').textContent = startTime;
+            document.getElementById('confirmEnd').textContent = endTime;
+            document.getElementById('confirmDuration').textContent = `${h} 小時 ${m} 分鐘`;
+            document.getElementById('confirmContent').textContent = workContent || '（未填寫）';
+            confirmModal.classList.add('show');
+        });
+
+        // 按「確認送出」才真正 POST
+        document.getElementById('confirmSend').addEventListener('click', async () => {
+            if (!pendingData) return;
+            const object1 = pendingData;
+            pendingData = null; // 避免連點重複送出
+            confirmModal.classList.remove('show');
+            submitButton.disabled = true
+            submitButton.textContent = '請稍候...';
 
             await fetch("/insertDuration", {
                 method: "POST",
@@ -419,9 +494,20 @@
 
 
 
+        // 確認視窗：x、返回修改、點擊外側都只是取消，不送出
+        function closeConfirmModal() {
+            pendingData = null;
+            confirmModal.classList.remove('show');
+        }
+        document.getElementById('confirmClose').addEventListener('click', closeConfirmModal);
+        document.getElementById('confirmCancel').addEventListener('click', closeConfirmModal);
+        confirmModal.addEventListener('click', function (event) {
+            if (event.target === confirmModal) closeConfirmModal();
+        });
+
         //modal 零星操作段(關閉)
         // modal右上角的x關閉
-        const closeButton = document.querySelector('.close-button');
+        const closeButton = document.querySelector('#myModal .close-button');
         closeButton.addEventListener('click', function () {
             modal.classList.remove('show');
         });
