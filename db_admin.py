@@ -210,9 +210,10 @@ def main():
         table_choice = input(
             (
                 "請選擇要操作的資料表：\n"
-                "A.使用者資料表 B.工作時間資料表 C.員工資料表 \n"
+                "A.使用者資料表 B.工作時間資料表 C.員工資料表 H:登入紀錄表 \n"
                 "D:產品規格表 E:客戶資料表 G:訂單資料表 \n"
                 "I:支出分類表 J:支出紀錄表 K:帳戶餘額表 \n"
+                "L:交易分類表 M:交易明細表 \n"
             )
         )
         if function_choice == "1" and table_choice.upper() == "A":
@@ -356,7 +357,9 @@ def main():
                         break
                     print("請輸入Y、N或直接按Enter")
                 filters["confirmed"] = {"Y": True, "N": False, "": None}[confirmed]
-                filters["create_by"] = input("請輸入建立者員工編號 Enter=不限 \n") or None
+                filters["create_by"] = (
+                    input("請輸入建立者員工編號 Enter=不限 \n") or None
+                )
             try:
                 expenditures = ExpenditureCRUD.read_expenditure(**filters)
             except ValueError:
@@ -378,6 +381,14 @@ def main():
                 continue
             account_info = AccountCRUD.read_account(account_name=account)
             print(account_info)
+        elif function_choice == "1" and table_choice.upper() == "L":
+            category_df = TransactionsCRUD.read_transaction_category()
+            print(category_df)
+            pass
+        elif function_choice == "1" and table_choice.upper() == "M":
+            transactions_df = TransactionsCRUD.read_transactions()
+            print(transactions_df)
+            pass
         # 加速尋找: 以上為READ區；以下為INSERT區------------------
 
         elif function_choice == "2" and table_choice.upper() == "A":
