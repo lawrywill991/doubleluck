@@ -14,7 +14,6 @@ from .SQLutils import (
 from .employee import UserTableCRUD, EmployeeTableCRUD, RoleTableCRUD
 from .product import ProductsTableCRUD
 from .workduration import WorkingTimeTableCRUD
-from .finance import ExpenditureCRUD, AccountCRUD
 from .order import (
     CustomerTableCRUD,
     OrderTableCRUD,
@@ -24,3 +23,4 @@ from .order import (
     check_oder_data,
     ORDER_STATUS,
 )
+from .finance import ExpenditureCRUD, AccountCRUD, TransactionsCRUD

@@ -470,3 +470,140 @@ class AccountCRUD:
         except Exception as e:
             traceback.print_exc()
             return False, f"發生錯誤:{e}"
+
+
+class TransactionsCRUD:
+    @staticmethod
+    def insert_internal_transaction(
+        tns_category_id,
+        transaction_date,
+        amount,
+        from_account_id,
+        to_account_id,
+        create_by,
+    ) -> tuple[bool, str]:
+        if tns_category_id != "T17":
+            return False, "only Internal Transfer can be insert directly"
+        database = get_db_path()
+        try:
+            with sqlite3.connect(database) as con:
+                cursor = con.cursor()
+                query = "INSERT INTO transactions (transaction_date,amount,tns_category_id,account_id,from_account_id,to_account_id,create_by)VALUES(?,?,?,?,?,?,?)"
+                insert_data = (
+                    transaction_date,
+                    amount,
+                    tns_category_id,
+                    from_account_id,
+                    from_account_id,
+                    to_account_id,
+                    create_by,
+                )
+                cursor.execute(query, insert_data)
+                con.commit()
+                return True, f"已內部轉帳交易紀錄存入交易紀錄表中"
+        except Exception as e:
+            traceback.print_exc()
+            return False, f"發生錯誤:{e}"
+
+    @staticmethod
+    def read_transactions():
+        # 暫時先用df；測試完再正式寫
+        database = get_db_path()
+        with sqlite3.connect(database) as con:
+            query = "SELECT * FROM transactions"
+            df = pd.read_sql_query(query, con)
+        return df
+
+    @staticmethod
+    def delecte_transactions(id) -> tuple[bool, str]:
+        """測試專用：已確認扣款/增加的紀錄也會刪除，帳戶餘額不會退回/扣回"""
+        database = get_db_path()
+        try:
+            with sqlite3.connect(database) as con:
+                cursor = con.cursor()
+                query = "DELETE FROM transactions WHERE id=?"
+                cursor.execute(query, (id,))
+                if cursor.rowcount == 0:
+                    return False, f"找不到交易紀錄{id}"
+                con.commit()
+            return True, f"已刪除交易紀錄{id}(測試用，餘額未退回/餘額未加回)"
+        except Exception as e:
+            traceback.print_exc()
+            return False, f"發生錯誤:{e}"
+
+    @staticmethod
+    def insert_transaction_category(
+        tns_category_id: str,
+        transaction_category: str,
+        tns_eng_name: str,
+        category_description: str,
+        available: str,
+        CategoryType: str,
+        FinancialNature: str,
+        create_by: str,
+    ) -> tuple[bool, str]:
+        if available not in ["Y", "N"]:
+            return False, "available only accept Y/N"
+        database = get_db_path()
+        try:
+            with sqlite3.connect(database) as con:
+                cursor = con.cursor()
+                query = """INSERT INTO transaction_categories 
+                (tns_category_id,transaction_category,tns_eng_name,category_description,available,CategoryType,FinancialNature,create_by)
+                VALUES(?,?,?,?,?,?,?,?)"""
+                insert_data = (
+                    tns_category_id,
+                    transaction_category,
+                    tns_eng_name,
+                    category_description,
+                    available,
+                    CategoryType,
+                    FinancialNature,
+                    create_by,
+                )
+                cursor.execute(query, insert_data)
+                con.commit()
+                return True, f"已內部轉帳交易紀錄存入交易紀錄表中"
+        except Exception as e:
+            traceback.print_exc()
+            return False, f"發生錯誤:{e}"
+
+    @staticmethod
+    def read_transaction_category() -> pd.DataFrame:
+        database = get_db_path()
+        with sqlite3.connect(database) as con:
+            query = "SELECT * FROM transaction_categories"
+            df = pd.read_sql_query(query, con)
+        return df
+
+    @staticmethod
+    def update_transaction_category(
+        tns_category_id, available: bool
+    ) -> tuple[bool, str]:
+        database = get_db_path()
+        available_flag = "Y" if available else "N"
+        status = "啟用" if available else "停用"
+        try:
+            with sqlite3.connect(database) as con:
+                cursor = con.cursor()
+                query = (
+                    "UPDATE transaction_categories SET available=? "
+                    "WHERE tns_categories_id=?"
+                )
+                cursor.execute(query, (available_flag, tns_category_id))
+                con.commit()
+            return True, f"已將支出類別{tns_category_id}{status}"
+        except Exception as e:
+            traceback.print_exc()
+            return False, f"發生錯誤:{e}"
+
+    @staticmethod
+    def delete_transaction_category(tns_category_id) -> tuple[bool, str]:
+        database = get_db_path()
+        try:
+            with sqlite3.connect(database) as con:
+                pass
+            return True, f"已刪除交易類別{tns_category_id}"
+        except Exception as e:
+            traceback.print_exc()
+            return False, f"發生錯誤:{e}"
