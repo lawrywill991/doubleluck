@@ -59,7 +59,7 @@ def add_account_table() -> str:
         amount INTEGER NOT NULL,
         available TEXT NOT NULL DEFAULT 'Y' CHECK(available IN('Y','N')),
         last_updater TEXT NOT NULL,
-        last_update_date DATETIME        
+        last_update_date DATETIME
         );"""
         cursor.execute(query)
         con.commit()
@@ -111,5 +111,110 @@ def add_account_trigger2(table="account"):
     return f"{table}表格的Trigger: trg_account_updater_check 建立成功"
 
 
+def add_transation_categories_table():
+    database = get_db_path()
+    with sqlite3.connect(database) as con:
+        cursor = con.cursor()
+        query = """CREATE TABLE IF NOT EXISTS transaction_categories(
+                id INTEGER PRIMARY KEY,
+                tns_category_id TEXT NOT NULL UNIQUE,
+                transaction_category TEXT NOT NULL,
+                tns_eng_name TEXT NOT NULL,
+                category_description TEXT NOT NULL,
+                available TEXT NOT NULL DEFAULT 'N' CHECK (available IN('Y','N')),
+                CategoryType TEXT NOT NULL CHECK (CategoryType IN ('Income','Expense','Transfer')),
+                FinancialNature TEXT NOT NULL,
+                authority TEXT,
+                create_by TEXT NOT NULL,
+                created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+                )"""
+        cursor.execute(query)
+        con.commit()
+    return "transaction_categories表格已新增"
+
+
 def add_transations_table():
-    pass
+    database = get_db_path()
+    with sqlite3.connect(database) as con:
+        cursor = con.cursor()
+        query = """CREATE TABLE IF NOT EXISTS transactions(
+                id INTEGER PRIMARY KEY,
+                transaction_date TEXT NOT NULL,
+                amount INTEGER NOT NULL CHECK(amount >0),
+                tns_category_id TEXT NOT NULL REFERENCES transaction_categories(tns_category_id),
+                account_id TEXT NOT NULL REFERENCES account(id),
+                from_account_id INTEGER REFERENCES account(id),
+                to_account_id INTERER REFERENCES account(id),
+                status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN('pending','confirm','voided','reversed')),
+                confirmed_by TEXT REFERENCES employee(employee_no),
+                confirmed_at DATETIME,
+                reversal_id TEXT,
+                order_id TEXT REFERENCES orders(order_id),
+                expense_id INTEGER REFERENCES expenditure(id),
+                create_by TEXT NOT NULL REFERENCES employee(employee_no),
+                created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+                )"""
+        cursor.execute(query)
+        con.commit()
+    return "transaction表格已新增"
+
+
+def add_transation_trigger1(table="transactions"):
+    database = get_db_path()
+    with sqlite3.connect(database) as con:
+        cursor = con.cursor()
+        query = f"""CREATE TRIGGER IF NOT EXISTS trg_transfer_check
+                BEFORE INSERT ON {table}
+                FOR EACH ROW
+                WHEN NEW.tns_category_id = 'T17'
+                BEGIN
+                    SELECT
+                        CASE
+                            WHEN NEW.from_account_id IS NULL
+                            OR NEW.to_account_id IS NULL
+                            THEN RAISE(ABORT, 'Transfer requires both accounts')
+                        END;
+                    END;"""
+        cursor.execute(query)
+        con.commit()
+    return f"{table}表格的Trigger: trg_account_update_check 建立成功"
+
+
+def add_transation_trigger2(table="transactions"):
+    database = get_db_path()
+    with sqlite3.connect(database) as con:
+        cursor = con.cursor()
+        query = f"""CREATE TRIGGER IF NOT EXISTS trg_order_check
+                BEFORE INSERT ON {table}
+                FOR EACH ROW
+                WHEN NEW.tns_category_id = 'T01'
+                BEGIN
+                    SELECT
+                        CASE
+                            WHEN NEW.order_id IS NULL
+                            THEN RAISE(ABORT, 'Sales Revenue requires order_id')
+                        END;
+                    END;"""
+        cursor.execute(query)
+        con.commit()
+    return f"{table}表格的Trigger: trg_order_check 建立成功"
+
+
+def add_transation_trigger3(table="transactions"):
+    database = get_db_path()
+    with sqlite3.connect(database) as con:
+        cursor = con.cursor()
+        query = f"""CREATE TRIGGER IF NOT EXISTS trg_expense_check
+                BEFORE INSERT ON {table}
+                FOR EACH ROW
+                WHEN  EXISTS (SELECT 1 FROM transaction_categories WHERE tns_category_id=NEW.tns_category_id AND  CategoryType = 'Expense')
+                BEGIN
+                    SELECT
+                        CASE
+                            WHEN NEW.expense_id IS NULL
+                            THEN RAISE(ABORT, 'expenditure_id not found in expenditure table')
+                        END;
+                    END;"""
+        cursor.execute(query)
+        con.commit()
+    return f"{table}表格的Trigger: trg_expense_check 建立成功"

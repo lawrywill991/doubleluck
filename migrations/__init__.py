@@ -7,4 +7,9 @@ from .add_expenditure import (
     add_account_table,
     add_account_trigger1,
     add_account_trigger2,
+    add_transation_categories_table,
+    add_transations_table,
+    add_transation_trigger1,
+    add_transation_trigger2,
+    add_transation_trigger3,
 )
