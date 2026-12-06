@@ -627,6 +627,44 @@ def main():
                 bool, mesg = AccountCRUD.insert_account(account_name, "admin", amount)
             print(bool)
             print(mesg)
+        elif function_choice == "2" and table_choice.upper() == "L":
+            category_df = TransactionsCRUD.read_transaction_category()
+            exist_tns_category_id = category_df["tns_category_id"].tolist()
+            exist_tns_category = category_df["transaction_category"].tolist()
+            while True:
+                new_catagory_id = input("請輸入新增的catagory_id\n")
+                if new_catagory_id in exist_tns_category_id:
+                    print(f"{new_catagory_id}已存在，")
+                else:
+                    break
+            while True:
+                new_catagory_name = input("請輸入新增的category_name \n")
+                if new_catagory_name in exist_tns_category:
+                    print(f"{new_catagory_name}已存在，")
+                else:
+                    break
+            new_catagory_eng_name = input("請輸入此category的英文名稱\n")
+            description = input("請輸入此transation_category的詳細說明\n")
+            while True:
+                category_type = input("請輸入CategoryType (Income/Expense/Transfer)\n")
+                if category_type in ["Income", "Expense", "Transfer"]:
+                    break
+                else:
+                    print("請輸入正確的type(含字體大小寫)")
+            financial_nature = input("請輸入財務分類\n")
+            create_by = input("請輸入建檔員工編號: \n")
+            available = input("請輸入是否啟用這個transaction_category? Y/N\n")
+            bool, mesg = TransactionsCRUD.insert_transaction_category(
+                new_catagory_id,
+                new_catagory_name,
+                new_catagory_eng_name,
+                description,
+                available,
+                category_type,
+                financial_nature,
+                create_by,
+            )
+            print(bool, mesg)
         # 加速尋找: 以上為INSERT區；以下為UPDATE區
 
         elif function_choice == "3" and table_choice.upper() == "C":
