@@ -668,6 +668,72 @@ def main():
                 create_by,
             )
             print(bool, mesg)
+        elif function_choice == "2" and table_choice.upper() == "M":
+            print("此選單只能內部交易: 帳戶提現 or 現金存入；如非此功能請按0離開")
+            choice = input("1:帳戶提現 2: 現金存入 3.帳戶互轉(未開放) 0:離開此選單\n")
+            if choice not in ["1", "2", "3"]:
+                continue
+            account_infos = AccountCRUD.read_account()
+            if len(account_infos) <= 1:
+                print("您還沒建立兩個以上的帳戶資訊，請先執行新增帳戶")
+                continue
+            accounts = {
+                a["id"]: {"account_name": a["account_name"], "amount": a["amount"]}
+                for a in account_infos
+                if a["available"] == "Y"  # 其實有點多餘，前面read_account()已經過濾過了
+            }
+            print(accounts)
+            for id, account_info in accounts.items():
+                name = account_info["account_name"]
+                amount = account_info["amount"]
+                print(f"帳戶id:{id}；名稱: {name} 餘額:{amount}")
+            while True:
+                from_account_id = None
+                to_account_id = None
+                # from_account_balance = 0
+                if choice == "1":
+                    from_account_id = int(input(f"請輸入提取帳戶id \n"))
+                    to_account_id = 1
+
+                elif choice == "2":
+                    from_account_id = 1
+                    to_account_id = int(input("請輸入存入帳戶id \n"))
+                elif choice == "3":
+                    from_account_id = int(input(f"請輸入提取帳戶id \n"))
+                    to_account_id = int(input("請輸入存入帳戶id \n"))
+                else:
+                    print("應該前面攔掉了地說")
+
+                from_account_info = accounts[from_account_id]
+                from_account_name = from_account_info["account_name"]
+                from_account_balance = from_account_info["amount"]
+                if from_account_id == to_account_id:
+                    print("提取與存入帳戶相同，請重新輸入!")
+                elif (
+                    from_account_id in accounts.keys()
+                    and to_account_id in accounts.keys()
+                ):
+                    break
+                else:
+                    print("您輸入的帳戶未啟用/不存在!，請重新輸入")
+            while True:
+                amount = int(input("請輸入提款or 存款金額 \n"))
+                if from_account_balance - amount <= 0:
+                    print("餘額不足請重新輸入")
+                else:
+                    break
+
+            today = date.today()
+            employee_no = input("請輸入員工編號 \n")
+            bool, mesg = TransactionsCRUD.insert_internal_transaction(
+                "T17", today, amount, from_account_id, to_account_id, employee_no
+            )
+            if bool:
+                print(mesg)
+                print("請進行確認步驟以更新帳戶餘額")
+            else:
+                print(mesg)
+
         # 加速尋找: 以上為INSERT區；以下為UPDATE區
 
         elif function_choice == "3" and table_choice.upper() == "C":
