@@ -142,7 +142,7 @@ def add_transations_table():
                 transaction_date TEXT NOT NULL,
                 amount INTEGER NOT NULL CHECK(amount >0),
                 tns_category_id TEXT NOT NULL REFERENCES transaction_categories(tns_category_id),
-                account_id TEXT NOT NULL REFERENCES account(id),
+                account_id INTEGER NOT NULL REFERENCES account(id),
                 from_account_id INTEGER REFERENCES account(id),
                 to_account_id INTERER REFERENCES account(id),
                 status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN('pending','confirm','voided','reversed')),
@@ -156,7 +156,7 @@ def add_transations_table():
                 )"""
         cursor.execute(query)
         con.commit()
-    return "transaction表格已新增"
+    return "transactions表格已新增"
 
 
 def add_transation_trigger1(table="transactions"):
