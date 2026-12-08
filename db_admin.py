@@ -953,6 +953,14 @@ def main():
             )
             print(bool)
             print(mesg)
+        elif function_choice == "3" and table_choice.upper() == "M":
+            print("本功能只能進行內部轉帳的確認；其他確認帳務請從其他入口進行")
+            tns_id = input("請輸入要確認的交易紀錄id:\n")
+            confirm_by = input("請輸入確認人之員工編號\n")
+            bool, mesg = TransactionsCRUD.confirm_internal_transaction(
+                tns_id, confirm_by
+            )
+            print(bool, mesg)
         # 加速尋找: 以上為UPDATE區；以下為DELETE區
 
         elif function_choice == "D" and table_choice.upper() == "B":

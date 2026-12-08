@@ -511,6 +511,62 @@ class TransactionsCRUD:
             return False, f"發生錯誤:{e}"
 
     @staticmethod
+    def confirm_internal_transaction(id, confirm_by):
+        database = get_db_path()
+        now = datetime.now(ZoneInfo("Asia/Taipei"))
+        try:
+            with sqlite3.connect(database) as con:
+                cursor = con.cursor()
+                # 先鎖住資料庫，避免兩個人同時確認而扣兩次
+                cursor.execute("BEGIN IMMEDIATE")
+                query = "SELECT tns_category_id FROM transactions WHERE id=?"
+                cursor.execute(query, (id,))
+                row = cursor.fetchone()
+                if row is None or row[0] != "T17":
+                    return False, "此函式僅能對內部轉帳進行確認"
+                # 讀取該筆交易紀錄；並驗算整筆交易的進行是否會使帳戶低於0
+                # query = "SELECT A.from_amount,A.from_amount FROM account as A ,transactions as T JOIN where T.id = ?"
+                query = """SELECT
+                            T.from_account_id, A1.amount,T.to_account_id, A2.amount, T.amount ,T.status
+                            FROM transactions AS T
+                            JOIN account AS A1
+                                ON A1.id = T.from_account_id
+                            JOIN account AS A2
+                                ON A2.id = T.to_account_id
+                            WHERE T.id = ?;"""
+                cursor.execute(query, (id,))
+                data = cursor.fetchone()
+                if data is None:
+                    return False, f"找不到交易紀錄{id}"
+                from_account_id,from_account_origin,to_account_id,to_account_origin,transfer_amount,status = data #fmt:skip
+                # print(data)
+                if status != "pending":
+                    return False, "此筆交易已確認過/駁回，不能進行確認"
+                # print(from_account_origin, to_account_origin, transfer_amount)
+                if from_account_origin - transfer_amount < 0:
+                    return False, f"帳戶餘額{from_account_origin}:不足扣款"
+                from_account_new = from_account_origin - transfer_amount
+                to_account_new = to_account_origin + transfer_amount
+                # AccountCRUD.update_amount()不可以偷懶用這個；連線不一樣會出問題
+                update_query = """UPDATE account
+                    SET amount=?, last_updater=?, last_update_date=?
+                    WHERE id=?"""
+                update_faccount_data = (from_account_new, confirm_by, now, from_account_id) #fmt:skip
+                update_taccount_data = (to_account_new, confirm_by, now, to_account_id)
+                cursor.executemany(
+                    update_query, [update_faccount_data, update_taccount_data]
+                )
+                query = "UPDATE transactions SET status=? ,confirmed_by =?,confirmed_at=? WHERE id=?"
+                confirm_data = ("confirm", confirm_by, now, id)
+                cursor.execute(query, confirm_data)
+
+                con.commit()
+            return True, f"已將交易紀錄表的{id} 更新為confirmed，帳戶餘額亦已更新。"
+        except Exception as e:
+            traceback.print_exc()
+            return False, f"發生錯誤:{e}"
+
+    @staticmethod
     def read_transactions():
         # 暫時先用df；測試完再正式寫
         database = get_db_path()
