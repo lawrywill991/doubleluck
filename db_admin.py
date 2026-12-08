@@ -1055,6 +1055,11 @@ def main():
             if bool:
                 # 刪除後查不到紀錄了，所以再提示一次
                 print(notice)
+        elif function_choice == "D" and table_choice.upper() == "L":
+            delect_category_id = input("請輸入欲刪除的交易類別id \n")
+            bool, meg = TransactionsCRUD.delete_transaction_category(delect_category_id)
+            print(bool, meg)
+
         # 加速尋找: 以上為DELETE區；以下為測試區
 
         elif function_choice == "T" and table_choice.upper() == "D":

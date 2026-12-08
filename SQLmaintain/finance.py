@@ -599,10 +599,21 @@ class TransactionsCRUD:
 
     @staticmethod
     def delete_transaction_category(tns_category_id) -> tuple[bool, str]:
+        """只給db_admin調用"""
         database = get_db_path()
         try:
             with sqlite3.connect(database) as con:
-                pass
+                cursor = con.cursor()
+                query = "SELECT 1 FROM transactions WHERE tns_category_id=?"
+                cursor.execute(query, (tns_category_id,))
+                if cursor.fetchone() is not None:
+                    return False, f"類別{tns_category_id}已有交易紀錄，無法刪除"
+
+                query = "DELETE FROM transaction_categories WHERE tns_category_id=? "
+                cursor.execute(query, (tns_category_id,))
+                if cursor.rowcount == 0:
+                    return False, f"找不到類別編號{tns_category_id}"
+                con.commit()
             return True, f"已刪除交易類別{tns_category_id}"
         except Exception as e:
             traceback.print_exc()
