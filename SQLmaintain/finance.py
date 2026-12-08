@@ -418,17 +418,21 @@ class AccountCRUD:
             return False, f"發生錯誤:{e}"
 
     @staticmethod
-    def read_account(account_name="cash", available=True) -> list[dict]:
+    def read_account(account_name=None, available=True) -> list[dict]:
         database = get_db_path()
         if available:
             account_availibility = "Y"
         else:
             account_availibility = "N"
+        if account_name is None:
+            query = "SELECT * FROM account WHERE available = ?"
+            read_condition = (account_availibility,)
+        else:
+            query = "SELECT * FROM account WHERE account_name =? AND available = ?"
+            read_condition = (account_name, account_availibility)
         with sqlite3.connect(database) as con:
             cursor = con.cursor()
-            query = f"SELECT * FROM account WHERE account_name =? AND available = ?"
-            data = (account_name, account_availibility)
-            cursor.execute(query, data)
+            cursor.execute(query, read_condition)
             account = cursor.fetchall()
             columns = [col[0] for col in cursor.description]
             account_data = [dict(zip(columns, row)) for row in account]

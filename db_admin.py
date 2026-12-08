@@ -371,16 +371,19 @@ def main():
             else:
                 print("查無支出紀錄")
         elif function_choice == "1" and table_choice.upper() == "K":
-            account = input("請輸入查詢帳戶 1:Cash 2:農會92296 \n")
+            account = input("請輸入查詢帳戶 1:Cash 2:農會92296  ENTER : 全查\n")
             if account == "1":
                 account = "Cash"
             elif account == "2":
                 account = "麻豆農會"
+            elif account == "":
+                account = None
             else:
                 print("目前無其他帳戶，請重新操作")
                 continue
-            account_info = AccountCRUD.read_account(account_name=account)
-            print(account_info)
+            account_infos = AccountCRUD.read_account(account_name=account)
+            for account_info in account_infos:
+                print(account_info)
         elif function_choice == "1" and table_choice.upper() == "L":
             category_df = TransactionsCRUD.read_transaction_category()
             print(category_df)
