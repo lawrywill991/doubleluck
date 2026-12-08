@@ -491,6 +491,7 @@ class TransactionsCRUD:
         database = get_db_path()
         try:
             with sqlite3.connect(database) as con:
+                con.execute("PRAGMA foreign_keys = ON")
                 cursor = con.cursor()
                 query = "INSERT INTO transactions (transaction_date,amount,tns_category_id,account_id,from_account_id,to_account_id,create_by)VALUES(?,?,?,?,?,?,?)"
                 insert_data = (
@@ -567,7 +568,7 @@ class TransactionsCRUD:
                 )
                 cursor.execute(query, insert_data)
                 con.commit()
-                return True, f"已內部轉帳交易紀錄存入交易紀錄表中"
+                return True, f"已將{transaction_category}加入transaction_categories表中"
         except Exception as e:
             traceback.print_exc()
             return False, f"發生錯誤:{e}"
@@ -592,7 +593,7 @@ class TransactionsCRUD:
                 cursor = con.cursor()
                 query = (
                     "UPDATE transaction_categories SET available=? "
-                    "WHERE tns_categories_id=?"
+                    "WHERE tns_category_id=?"
                 )
                 cursor.execute(query, (available_flag, tns_category_id))
                 con.commit()
