@@ -953,6 +953,77 @@ def main():
             )
             print(bool)
             print(mesg)
+        elif function_choice == "3" and table_choice.upper() == "K":
+            print(
+                "本功能僅用於【硬刪除】交易紀錄、支出紀錄、收款紀錄後 執行。 "
+                "【軟刪除】(駁回) 不須執行此功能"
+            )
+            print("如果是硬刪除 內部交易紀錄，請記得來執行兩次(對兩個帳戶都重新update)")
+            account_id = input("請輸入更新的帳戶 1:Cash 2:麻豆農會 \n")
+            if account_id == "1":
+                account = "Cash"
+                id = str(account_id)
+            elif account_id == "2":
+                account = "麻豆農會"
+                id = str(account_id)
+            else:
+                print("目前無其他帳戶，請重新操作")
+                continue
+            account_info = AccountCRUD.read_account(account_name=account)
+            print(account_info)
+            if account_info == []:
+                print("目前無此帳戶")
+
+            origin_amount = account_info[0]["amount"]
+            while True:
+                amount = int(input("請輸入稍早硬刪除時，該筆紀錄的金額(如果硬刪除的紀錄是支出請加打負號) 0:退出 \n")) #fmt:skip
+                if amount == 0:
+                    break
+                reversed_amount = int(input("請輸入你計算後的回復額 \n"))
+                # 防呆設計，你先算過後，程式再算一次以強化資訊正確性。
+                print(f"{origin_amount} - {amount} = {reversed_amount}")
+                if reversed_amount == origin_amount - amount:
+                    confirm = input(f"餘額即將更新為{reversed_amount}，確認更新? Y/N \n").upper() #fmt:skip
+                    if confirm == "Y":
+                        bool, mes = AccountCRUD.update_amount(
+                            id, reversed_amount, "admin"
+                        )
+                        print(bool, mes)
+                    break
+                else:
+                    print("金額不一致，請重新確認!")
+            if amount < 0:
+                print("再次提醒!如果是內部轉帳；請記得再次執行一次將另一帳戶update!")
+
+        elif function_choice == "3" and table_choice.upper() == "L":
+            category_df = TransactionsCRUD.read_transaction_category()
+            active_categoris = category_df.loc[
+                category_df["available"] == "Y", "tns_category_id"
+            ].tolist()
+            deactive_categoris = category_df.loc[
+                category_df["available"] == "N", "tns_category_id"
+            ].tolist()
+            category_id = input("請輸入要更改的category_id \n")
+            if category_id in active_categoris:
+                confirm = input(f"類別id {category_id} 已啟用，確定改成停用? Y/N \n").upper() #fmt:skip
+                if confirm == "Y":
+                    available = False
+                else:
+                    break
+            elif category_id in deactive_categoris:
+                confirm = input(f"類別id {category_id} 已停用，確定啟用? Y/N \n").upper() #fmt:skip
+                if confirm == "Y":
+                    available = True
+                else:
+                    break
+            else:
+                print("查無tns_category_id!")
+                break
+            bool, mesg = TransactionsCRUD.update_transaction_category(
+                category_id, available
+            )
+            print(bool)
+            print(mesg)
         elif function_choice == "3" and table_choice.upper() == "M":
             print("本功能只能進行內部轉帳的確認；其他確認帳務請從其他入口進行")
             tns_id = input("請輸入要確認的交易紀錄id:\n")
@@ -1132,10 +1203,36 @@ def main():
             if bool:
                 # 刪除後查不到紀錄了，所以再提示一次
                 print(notice)
+        elif function_choice == "D" and table_choice.upper() == "K":
+            account_infos = AccountCRUD.read_account()
+            account_id_list = [x["id"] for x in account_infos]
+            while True:
+                deactive_account_id = int(input("請輸入停用帳戶: 1:Cash 2:麻豆農會 \n"))
+                if deactive_account_id in account_id_list:
+                    break
+                else:
+                    print("查無帳號!")
+            bool, mesg = AccountCRUD.delete_account(deactive_account_id, method="soft")
+            print(bool, mesg)
         elif function_choice == "D" and table_choice.upper() == "L":
             delect_category_id = input("請輸入欲刪除的交易類別id \n")
             bool, meg = TransactionsCRUD.delete_transaction_category(delect_category_id)
             print(bool, meg)
+
+        elif function_choice == "D" and table_choice.upper() == "M":
+            transaction_id = input("請輸入要刪除哪筆交易紀錄的id \n")
+            bool, mes = TransactionsCRUD.delete_transactions(transaction_id)
+            print(bool)
+            print(mes)
+            if bool:
+                print("請務必去3-K update 帳戶餘額，避免帳戶金額對不上!")
+        elif function_choice == "D" and table_choice.upper() == "N":
+            income_id = input("請輸入要刪除哪筆入帳紀錄的id \n")
+            bool, mes = IncomeCRUD.delete_income(income_id)
+            print(bool)
+            print(mes)
+            if bool:
+                print("請務必去3-K update 帳戶餘額，避免帳戶金額對不上!")
 
         # 加速尋找: 以上為DELETE區；以下為測試區
 
