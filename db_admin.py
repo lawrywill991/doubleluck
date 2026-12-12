@@ -13,6 +13,7 @@ from SQLmaintain import (
     ExpenditureCRUD,
     AccountCRUD,
     TransactionsCRUD,
+    IncomeCRUD,
 )
 from SQLmaintain import (
     database_manager,
@@ -41,6 +42,8 @@ from migrations import (
     add_transation_trigger1,
     add_transation_trigger2,
     add_transation_trigger3,
+    add_incomes_table,
+    add_incometype_trigger1,
 )
 from config import get_file_export_path
 from datetime import date, datetime
@@ -76,6 +79,7 @@ def main():
                 "account",
                 "transaction_categories",
                 "transactions",
+                "income",
             ]
             if set(tables) != set(necessary_tables):
                 table_choice = input(
@@ -84,7 +88,7 @@ def main():
                         "A.使用者資料表 B.工作時間資料表 c.員工資料表 V.驗證資料\n"
                         "E.產品規格售價表 F:顧客資料表 G:訂單資料表 \n"
                         "H:登入失敗表 I:支出分類表 J:支出明細表 K:帳戶餘額表 \n"
-                        "L:交易分類表 M:交易明細表 \n"
+                        "L:交易分類表 M:交易明細表 N: 收入明細表 \n"
                     )
                 ).upper()
                 if table_choice == "A":
@@ -138,6 +142,9 @@ def main():
                     print(result)
                 elif table_choice == "M":
                     result = add_transations_table()
+                    print(result)
+                elif table_choice == "N":
+                    result = add_incomes_table()
                     print(result)
                 else:
                     print("暫無預設表格可輸入，請聯繫程式作者")
@@ -199,6 +206,9 @@ def main():
                 print(trigger_add_result2)
                 trigger_add_result3 = add_transation_trigger3()
                 print(trigger_add_result3)
+            elif (table == "income") & (table_deal == "C"):
+                trigger_add_result = add_incometype_trigger1()
+                print(trigger_add_result)
             else:
                 print("查無表格名稱或，請重新操作")
                 break
