@@ -708,3 +708,145 @@ class TransactionsCRUD:
         except Exception as e:
             traceback.print_exc()
             return False, f"發生錯誤:{e}"
+
+
+class IncomeCRUD:
+    @staticmethod
+    def insert_income(
+        income_date,
+        income_from,
+        tns_category_id,
+        amount,
+        account_id: int,
+        description,
+        create_by,
+        income_account=None,
+    ) -> tuple[bool, str]:
+        if account_id != 1 and income_account == None:
+            return False, "客戶轉帳必須輸入客戶帳號"
+        if not isinstance(amount, int):
+            return False, "金額必須是int"
+        database = get_db_path()
+        try:
+            with sqlite3.connect(database) as con:
+                con.execute("PRAGMA foreign_keys = ON")
+                cursor = con.cursor()
+                query = "SELECT 1 FROM account WHERE id =? AND available =?"
+                cursor.execute(query, (account_id, "Y"))
+                if cursor.rowcount == 0:
+                    return False, f"找不到收款帳號或帳號未啟用"
+                query = "SELECT 1 FROM transaction_categories WHERE tns_category_id = ? AND CategoryType=? AND available =?"
+                cursor.execute(query, (tns_category_id, "Income", "Y"))
+                if cursor.rowcount == 0:
+                    return False, f"交易類別未啟用或不屬於收入類別"
+                ##以上是insert前檢查
+                query1 = "INSERT INTO income(income_date,income_from,income_account,tns_category_id,amount,account_id,description,create_by) Values(?,?,?,?,?,?,?,?)"
+                data1 = (
+                    income_date,
+                    income_from,
+                    income_account,
+                    tns_category_id,
+                    amount,
+                    account_id,
+                    description,
+                    create_by,
+                )
+                cursor.execute(query1, data1)
+                con.commit()
+                new_id = cursor.lastrowid
+                query2 = "INSERT INTO transactions(transaction_date,amount,tns_category_id,account_id,income_id,create_by) VALUES(?,?,?,?,?,?)"
+                data2 = (
+                    income_date,
+                    amount,
+                    tns_category_id,
+                    account_id,
+                    new_id,
+                    create_by,
+                )
+                cursor.execute(query2, data2)
+                con.commit()
+                new_tans_id = cursor.lastrowid
+            return True, f"該筆收入已存入，id為{new_id}、trans_id為{new_tans_id}"
+        except Exception as e:
+            traceback.print_exc()
+            return False, f"發生錯誤:{e}"
+
+    @staticmethod
+    def read_income_xlsx() -> pd.DataFrame:  # 之後做成可選explode。把訂單號碼拆成各筆
+        database = get_db_path()
+        with sqlite3.connect(database) as con:
+            query = "SELECT * FROM income"
+            df = pd.read_sql_query(query, con=con)
+        return df
+
+    @staticmethod
+    def confirm_income(id, confirm_by) -> tuple[bool, str]:
+        database = get_db_path()
+        now = datetime.now(ZoneInfo("Asia/Taipei"))
+        try:
+            with sqlite3.connect(database) as con:
+                cursor = con.cursor()
+                # 先鎖住資料庫，避免兩個人同時確認而扣兩次
+                cursor.execute("BEGIN IMMEDIATE")
+                query = """SELECT i.amount,a.amount,a.id,t.id,t.status FROM income AS i 
+                LEFT JOIN account AS a 
+                  ON i.account_id=a.id 
+                LEFT JOIN transations as t
+                  ON t.income_id= i.id
+                WHERE i.id = ?;"""
+                cursor.execute(query, (id,))
+                result = cursor.fetchone()
+                (income_amount,origin_account_amount,account_id,transation_id, #fmt:skip
+                 trans_status) = result #fmt:skip
+                if result is None:
+                    return False, f"找不到收入紀錄{id}"
+                if income_amount is None:
+                    return False, "該筆收入必要資料有缺少，請檢查income的amount欄位"
+                if origin_account_amount is None:
+                    return False, "該筆收入必要資料有缺少，請檢查account的amount欄位"
+                if transation_id is None:
+                    return False, "該筆收入必要資料有缺少，請檢查transation table"
+                if trans_status != "pending":
+                    return False, "此筆紀錄已在trans表確認過/駁回，不能再進行確認"
+                new_accout_amount = origin_account_amount + income_amount
+
+                query1 = "UPDATE income SET confirmed =?,confirmed_by=? , confirmed_at=? WHERE id=?"
+                query2 = "UPDATE account SET amount=?, last_updater=?, last_update_date=? WHERE id=?"
+                query3 = "UPDATE transactions SET status =? confirmed_by=? confirmed_at WHERE id=?"
+                data1 = ("Y", confirm_by, now, id)
+                data2 = (new_accout_amount, confirm_by, now, account_id)
+                data3 = ("confirm", confirm_by, now, transation_id)
+
+                cursor.execute(query1, data1)
+                cursor.execute(query2, data2)
+                cursor.execute(query3, data3)
+                con.commit()
+            return True, f"已將{id} 更新為confirmed，帳戶餘額、交易紀錄亦已更新。"
+        except Exception as e:
+            traceback.print_exc()
+            return False, f"發生錯誤:{e}"
+
+    @staticmethod
+    def delete_income(id):
+        """測試專用：已確認的紀錄也會刪除，帳戶餘額不會扣回"""
+        database = get_db_path()
+        try:
+            with sqlite3.connect(database) as con:
+                cursor = con.cursor()
+                query = "SELECT t.id FROM income AS i JOIN transactions as t On t.income_id = i.id WHERE i.id=?"
+                cursor.execute(query, (id))
+                if cursor.rowcount == 0:
+                    return False, f"找不到收入紀錄{id}"
+
+                trans_id = cursor.fetchone()
+                if trans_id is None:
+                    return False, "此筆收入紀錄的無法在交易紀錄中查得"
+                query1 = "DELETE FROM income WHERE id=?"
+                query2 = "DELETE FROM transactions WHERE id=?"
+                cursor.execute(query1, (id,))
+                cursor.execute(query2, (trans_id))
+                con.commit()
+            return True, f"已刪除交易紀錄{id}(測試用，餘額未退回/餘額未加回)"
+        except Exception as e:
+            traceback.print_exc()
+            return False, f"發生錯誤:{e}"
