@@ -475,6 +475,35 @@ class AccountCRUD:
             traceback.print_exc()
             return False, f"發生錯誤:{e}"
 
+    @staticmethod
+    def delete_account(id, method="soft") -> tuple[bool, str]:
+        method = method.lower()
+        database = get_db_path()
+        try:
+            with sqlite3.connect(database) as con:
+                cursor = con.cursor()
+                query = "SELECT amount,account_name FROM account WHERE id = ?"
+                cursor.execute(query, (id,))
+                data = cursor.fetchone()
+                amount, account_name = data
+                if cursor.rowcount == 0:
+                    return False, f"找不到帳號!"
+                if amount != 0:
+                    return False, "帳戶餘額未歸零，無法停用。"
+                if method == "soft":
+                    query = "UPDATE account SET available = ? WHERE id=?"
+                    cursor.execute(query, ("N", id))
+                elif method == "hard":
+                    query = "DELETE FROM account WHERE id=?"
+                    cursor.execute(query, (id,))
+                else:
+                    return False, f"the delete function has no {method} method"
+                con.commit()
+                return True, f"{account_name}已無法再使用!"
+        except Exception as e:
+            traceback.print_exc()
+            return False, f"發生錯誤:{e}"
+
 
 class TransactionsCRUD:
     @staticmethod
@@ -576,7 +605,7 @@ class TransactionsCRUD:
         return df
 
     @staticmethod
-    def delecte_transactions(id) -> tuple[bool, str]:
+    def delete_transactions(id) -> tuple[bool, str]:
         """測試專用：已確認扣款/增加的紀錄也會刪除，帳戶餘額不會退回/扣回"""
         database = get_db_path()
         try:
