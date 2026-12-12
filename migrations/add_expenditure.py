@@ -149,7 +149,7 @@ def add_transations_table():
                 confirmed_by TEXT REFERENCES employee(employee_no),
                 confirmed_at DATETIME,
                 reversal_id TEXT,
-                order_id TEXT REFERENCES orders(order_id),
+                income_id INTEGER REFERENCES income(id),
                 expense_id INTEGER REFERENCES expenditure(id),
                 create_by TEXT NOT NULL REFERENCES employee(employee_no),
                 created_at DATETIME DEFAULT CURRENT_TIMESTAMP
@@ -184,20 +184,20 @@ def add_transation_trigger2(table="transactions"):
     database = get_db_path()
     with sqlite3.connect(database) as con:
         cursor = con.cursor()
-        query = f"""CREATE TRIGGER IF NOT EXISTS trg_order_check
+        query = f"""CREATE TRIGGER IF NOT EXISTS trg_income_check
                 BEFORE INSERT ON {table}
                 FOR EACH ROW
                 WHEN NEW.tns_category_id = 'T01'
                 BEGIN
                     SELECT
                         CASE
-                            WHEN NEW.order_id IS NULL
-                            THEN RAISE(ABORT, 'Sales Revenue requires order_id')
+                            WHEN NEW.income_id IS NULL
+                            THEN RAISE(ABORT, 'Sales Revenue requires income_id')
                         END;
                     END;"""
         cursor.execute(query)
         con.commit()
-    return f"{table}表格的Trigger: trg_order_check 建立成功"
+    return f"{table}表格的Trigger: trg_income_check 建立成功"
 
 
 def add_transation_trigger3(table="transactions"):
