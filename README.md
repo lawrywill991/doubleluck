@@ -54,7 +54,7 @@ Additional features and enhancements will be added as the project evolves.
 
 # Screenshots
 ![登入畫面](show%20up%20photos/IMG_6668.PNG)
-![主功能頁](show%20up%20photos/IMG_6670-1.PNG)
+![主功能頁](show%20up%20photos/IMG_6670-1.png)
 ![主功能頁-查詢自己已記錄的工時](show%20up%20photos/IMG_6671.PNG)
 ![暫時性登入後才可重設密碼](show%20up%20photos/IMG_6677.PNG)
 
@@ -62,9 +62,9 @@ Additional features and enhancements will be added as the project evolves.
 ![工時輸入成功](show%20up%20photos/IMG_6673.PNG)
 ![工時輸入失敗](show%20up%20photos/IMG_6674.PNG)
 
-![訂單輸入頁面](show%20up%20photos/IMG_6676.PNG)
-![查詢個人保留額](show%20up%20photos/IMG_6681.PNG)
-![查詢個人訂單及出貨排序](show%20up%20photos/IMG_6678.PNG)
+![訂單輸入頁面](show%20up%20photos/IMG_6676.png)
+![查詢個人保留額](show%20up%20photos/IMG_6681.png)
+![查詢個人訂單及出貨排序](show%20up%20photos/IMG_6678.png)
 ## Author
 
 GitHub: https://github.com/lawrywll991
