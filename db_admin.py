@@ -13,6 +13,7 @@ from SQLmaintain import (
     ExpenditureCRUD,
     AccountCRUD,
     TransactionsCRUD,
+    IncomeCRUD,
 )
 from SQLmaintain import (
     database_manager,
@@ -41,6 +42,8 @@ from migrations import (
     add_transation_trigger1,
     add_transation_trigger2,
     add_transation_trigger3,
+    add_incomes_table,
+    add_incometype_trigger1,
 )
 from config import get_file_export_path
 from datetime import date, datetime
@@ -76,6 +79,7 @@ def main():
                 "account",
                 "transaction_categories",
                 "transactions",
+                "income",
             ]
             if set(tables) != set(necessary_tables):
                 table_choice = input(
@@ -84,7 +88,7 @@ def main():
                         "A.使用者資料表 B.工作時間資料表 c.員工資料表 V.驗證資料\n"
                         "E.產品規格售價表 F:顧客資料表 G:訂單資料表 \n"
                         "H:登入失敗表 I:支出分類表 J:支出明細表 K:帳戶餘額表 \n"
-                        "L:交易分類表 M:交易明細表 \n"
+                        "L:交易分類表 M:交易明細表 N: 收入明細表 \n"
                     )
                 ).upper()
                 if table_choice == "A":
@@ -138,6 +142,9 @@ def main():
                     print(result)
                 elif table_choice == "M":
                     result = add_transations_table()
+                    print(result)
+                elif table_choice == "N":
+                    result = add_incomes_table()
                     print(result)
                 else:
                     print("暫無預設表格可輸入，請聯繫程式作者")
@@ -199,6 +206,9 @@ def main():
                 print(trigger_add_result2)
                 trigger_add_result3 = add_transation_trigger3()
                 print(trigger_add_result3)
+            elif (table == "income") & (table_deal == "C"):
+                trigger_add_result = add_incometype_trigger1()
+                print(trigger_add_result)
             else:
                 print("查無表格名稱或，請重新操作")
                 break
@@ -213,7 +223,7 @@ def main():
                 "A.使用者資料表 B.工作時間資料表 C.員工資料表 H:登入紀錄表 \n"
                 "D:產品規格表 E:客戶資料表 G:訂單資料表 \n"
                 "I:支出分類表 J:支出紀錄表 K:帳戶餘額表 \n"
-                "L:交易分類表 M:交易明細表 \n"
+                "L:交易分類表 M:交易明細表 N:收入明細表 \n"
             )
         )
         if function_choice == "1" and table_choice.upper() == "A":
@@ -392,6 +402,9 @@ def main():
             transactions_df = TransactionsCRUD.read_transactions()
             print(transactions_df)
             pass
+        elif function_choice == "1" and table_choice.upper() == "N":
+            df = IncomeCRUD.read_income_xlsx()
+            print(df)
         # 加速尋找: 以上為READ區；以下為INSERT區------------------
 
         elif function_choice == "2" and table_choice.upper() == "A":
@@ -734,6 +747,55 @@ def main():
             else:
                 print(mesg)
 
+        elif function_choice == "2" and table_choice.upper() == "N":
+            income_date = input("請輸入入帳日期\n")
+            income_from = input("請輸入收入來源(人名/客戶編號)\n")
+            account_id = int(input("請輸入存入帳戶 1: Cash 2:麻豆農會 \n"))
+            while account_id == 2:
+                income_account = input("請輸入收入的可辨識帳戶\n")
+                if income_account != "":
+                    break
+            else:
+                income_account = None
+            order_ids = []
+            amounts = 0
+            combined_incomes = int(input("合併入帳? 共幾筆? \n"))
+            n = 0
+            while combined_incomes > len(order_ids):
+                n += 1
+                order_id = input(f"請輸入第{n}筆 入賬資料:  (ex:order_id) \n")
+                amount = int(input(f"請輸入第{n}筆 的入帳金額\n"))
+                order_ids.append(order_id)
+                amounts += amount
+
+            else:
+                print(order_ids)
+            print(f"總金額為{amounts} 對嗎?")
+            order_ids = ", ".join(order_ids)
+            tns_category_id = input("請輸入交易類別代號\n")
+            create_by = input("請輸入員工編號 \n")
+            print("最後確認")
+            print(
+                income_date,
+                income_from,
+                tns_category_id,
+                amounts,
+                account_id,
+                order_ids,
+                create_by,
+                income_account,
+            )
+            bool, mesg = IncomeCRUD.insert_income(
+                income_date,
+                income_from,
+                tns_category_id,
+                amounts,
+                account_id,
+                order_ids,
+                create_by,
+                income_account,
+            )
+            print(bool, mesg)
         # 加速尋找: 以上為INSERT區；以下為UPDATE區
 
         elif function_choice == "3" and table_choice.upper() == "C":
@@ -1032,6 +1094,19 @@ def main():
                 tns_id, confirm_by
             )
             print(bool, mesg)
+
+        elif function_choice == "3" and table_choice.upper() == "N":
+            income_id = input("請輸入要確認的收入id\n")
+            while True:
+                employee = input("請輸入確認者的員工編號\n")
+                if employee not in ["SHR06", "SHR08", "admin"]:
+                    print("您無權限進行確認")
+                    sys.exit()
+                else:
+                    break
+            bool, mesg = IncomeCRUD.confirm_income(income_id, employee)
+            print(bool, mesg)
+
         # 加速尋找: 以上為UPDATE區；以下為DELETE區
 
         elif function_choice == "D" and table_choice.upper() == "B":

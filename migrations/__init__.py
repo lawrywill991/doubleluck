@@ -13,3 +13,4 @@ from .add_expenditure import (
     add_transation_trigger2,
     add_transation_trigger3,
 )
+from .add_income import add_incomes_table, add_incometype_trigger1
