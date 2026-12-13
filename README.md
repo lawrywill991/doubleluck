@@ -62,7 +62,7 @@ Additional features and enhancements will be added as the project evolves.
 ![工時輸入成功](show%20up%20photos/IMG_6673.PNG)
 ![工時輸入失敗](show%20up%20photos/IMG_6674.PNG)
 
-![訂單輸入頁面](show%20up%20photos/IMG_6676.png)
+![訂單輸入頁面](show%20up%20photos/IMG_6676.PNG)
 ![查詢個人保留額](show%20up%20photos/IMG_6681.png)
 ![查詢個人訂單及出貨排序](show%20up%20photos/IMG_6678.png)
 ## Author
