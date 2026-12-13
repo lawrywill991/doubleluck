@@ -14,7 +14,9 @@ from SQLmaintain import (
     EmployeeTableCRUD,
     WorkingTimeTableCRUD,
     ProductsTableCRUD,
+    CustomerTableCRUD,
 )
+from migrations import create_order_table, create_order_trigger
 
 BASE_DIR = Path(__file__).resolve().parent
 DISK_PATH = os.getenv("PERSISTENT_DISK_PATH")
@@ -30,9 +32,23 @@ else:
     EXCEL_PATH_ABS = os.path.join(BASE_DIR, "schema.xlsx")
 
 ENV_FILE = ".env"
-REQUIRED_ENV = ["FLASK_SECRET_KEY", "DB_PATH"]
-REQUIRED_TABLE = ["user", "employee", "work_time", "products", "validation"]
-REQUIRED_TRIGGER = ["prevent_time_overlap", "employee_quick"]
+REQUIRED_ENV = ["FLASK_SECRET_KEY", "DB_PATH", "FILE_EXPORT_PATH"]
+REQUIRED_TABLE = [
+    "user",
+    "employee",
+    "work_time",
+    "products",
+    "validation",
+    "customers",
+    "orders",
+    "login_fail",
+]
+REQUIRED_TRIGGER = [
+    "prevent_time_overlap",
+    "employee_quick",
+    "trg_customer_id",
+    "trg_order_id",
+]
 
 
 class checks:
@@ -124,10 +140,7 @@ class checks:
     @staticmethod
     def final_check() -> dict[str, bool]:
         pass_steps = {}
-        if (
-            checks.check_env()
-            and not checks.check_env_items(checks.read_env())[1]
-        ):
+        if checks.check_env() and not checks.check_env_items(checks.read_env())[1]:
             pass_steps.update({"env_check": True})
         else:
             pass_steps.update({"env_check": False})
@@ -144,23 +157,21 @@ class checks:
 
 class initializations:
     @staticmethod
-    def complete_env(
-        existing_env: dict, key_missing: list, value_missing: list
-    ):
+    def complete_env(existing_env: dict, key_missing: list, value_missing: list):
         for item in value_missing:
             if item == "FLASK_SECRET_KEY":
-                existing_env.update(
-                    {"FLASK_SECRET_KEY": secrets.token_hex(32)}
-                )
+                existing_env.update({"FLASK_SECRET_KEY": secrets.token_hex(32)})
             elif item == "DB_PATH":
                 existing_env.update({"DB_PATH": DB_PATH_ABS})
+            elif item == "FILE_EXPORT_PATH":
+                existing_env.update({"FILE_EXPORT_PATH": DISK_PATH})
         for item in key_missing:
             if item == "FLASK_SECRET_KEY":
-                existing_env.update(
-                    {"FLASK_SECRET_KEY": secrets.token_hex(32)}
-                )
+                existing_env.update({"FLASK_SECRET_KEY": secrets.token_hex(32)})
             elif item == "DB_PATH":
                 existing_env.update({"DB_PATH": DB_PATH_ABS})
+            elif item == "FILE_EXPORT_PATH":
+                existing_env.update({"FILE_EXPORT_PATH": DISK_PATH})
         return existing_env
 
     @staticmethod
@@ -185,6 +196,10 @@ class initializations:
                 # key=input("請輸入身分驗證問題:")
                 # value=input("請輸入身分驗證答案")
                 UserTableCRUD.validation_table_build()
+            if table == "customers":
+                CustomerTableCRUD.create_customer_table()
+            if table == "orders":
+                create_order_table()
 
     @staticmethod
     def complete_triggers(missing_trigger: list) -> None:
@@ -193,6 +208,10 @@ class initializations:
                 WorkingTimeTableCRUD.create_time_trigger()
             if trigger == "employee_quick":
                 EmployeeTableCRUD.create_status_trigger()
+            if trigger == "trg_customer_id":
+                CustomerTableCRUD.create_customer_trigger()
+            if trigger == "trg_order_id":
+                create_order_trigger()
 
     @staticmethod
     def create_basic_employee_data() -> None:
@@ -222,9 +241,7 @@ class initializations:
     def create_basic_validation_data() -> None:
         validation_key = input("請輸入驗證問題:\n")
         validation_value = input("請輸入驗證答案:\n")
-        message = UserTableCRUD.validation_data_build(
-            validation_key, validation_value
-        )
+        message = UserTableCRUD.validation_data_build(validation_key, validation_value)
         print(message)
 
     @staticmethod
@@ -250,12 +267,8 @@ def lazy_process(Excel_PATH_ABS) -> None:
         Excel_PATH_ABS, sheet_name="產品表", engine="openpyxl"
     )
     with sqlite3.connect(DB_PATH_ABS) as con:
-        employee_table.to_sql(
-            "employee", con=con, index=False, if_exists="delete_rows"
-        )
-        product_table.to_sql(
-            "products", con=con, index=False, if_exists="delete_rows"
-        )
+        employee_table.to_sql("employee", con=con, index=False, if_exists="delete_rows")
+        product_table.to_sql("products", con=con, index=False, if_exists="delete_rows")
         con.commit()
 
     required = ["user_name", "employee_no", "account", "password", "email"]
