@@ -1094,6 +1094,19 @@ def main():
                 tns_id, confirm_by
             )
             print(bool, mesg)
+
+        elif function_choice == "3" and table_choice.upper() == "N":
+            income_id = input("請輸入要確認的收入id\n")
+            while True:
+                employee = input("請輸入確認者的員工編號\n")
+                if employee not in ["SHR06", "SHR08", "admin"]:
+                    print("您無權限進行確認")
+                    sys.exit()
+                else:
+                    break
+            bool, mesg = IncomeCRUD.confirm_income(income_id, employee)
+            print(bool, mesg)
+
         # 加速尋找: 以上為UPDATE區；以下為DELETE區
 
         elif function_choice == "D" and table_choice.upper() == "B":
