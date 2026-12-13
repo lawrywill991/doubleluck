@@ -5,7 +5,8 @@ from datetime import timedelta
 
 BASE_DIR = Path(__file__).resolve().parent
 
-load_dotenv(BASE_DIR / ".env")
+load_dotenv(BASE_DIR / ".env", override=False)
+# 改環境變數的時候要來加上overide = True 才能正常替換
 
 
 def require_env(name: str) -> str:
@@ -24,11 +25,14 @@ def require_env(name: str) -> str:
 def get_db_path():
     return require_env("DB_PATH")
 
+
 def get_secret_key():
     return require_env("FLASK_SECRET_KEY")
 
+
 def get_session_time():
-    return timedelta(minutes=30) 
+    return timedelta(minutes=30)
+
 
 def get_file_export_path():
     return require_env("FILE_EXPORT_PATH")
